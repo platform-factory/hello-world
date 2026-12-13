@@ -17,6 +17,8 @@ Run `bash tests/check.sh` with Docker, kubectl and curl installed. The check ren
 
 ## Prepare a release
 
+The instrumented build adds an `X-Hello-Release` response header. Set `PF_TELEMETRY=enabled` in an approved overlay to send metrics, logs and greeting traces to the private OpenTelemetry Collector. Health probes are excluded from tracing. The default local configuration has no exporter.
+
 The overlays start at zero replicas. Before enabling an environment, confirm its platform-managed namespace and workload service account exist. In the target overlay, set `newName` to the published image repository, replace `newTag` with its immutable `digest` and set `count` to the desired replicas. Render with `kubectl kustomize k8s/dev` for development. Have the owning team review production changes.
 
 See [resource requests](resources/README.md) for data access. Public routing belongs in `edge-config`.
