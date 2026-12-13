@@ -13,7 +13,7 @@ curl -fsS http://127.0.0.1:8080/healthz
 
 ## Verify the container
 
-Run `bash tests/check.sh` with Docker, kubectl and curl installed. The check renders each overlay, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. CI has no publishing or deployment step.
+Run `bash tests/check.sh` with Docker, kubectl and curl installed. The check renders each overlay, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. On main, the separate [publication workflow](.github/workflows/publish.yml) verifies and scans the container before using a short-lived credential to publish it to Artifact Registry. The release overlay and cluster approval remain separate changes.
 
 ## Prepare a release
 
