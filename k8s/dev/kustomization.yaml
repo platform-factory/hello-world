@@ -8,4 +8,14 @@ replicas:
 images:
   - name: registry.invalid/hello-world
     newName: us-central1-docker.pkg.dev/pf-b62b8328-mgmt/workloads/hello-world
-    digest: sha256:d3f647dfe5e827462b405423d36cefa7b7f14a55e6e680f8830d30b9c36095ac
+    digest: sha256:e636d55c5eaa186e3b7fdae0596d335df7cb83b9ef35a22de4bfe4e447bf2c9c
+patches:
+  - target:
+      kind: Deployment
+      name: hello-world
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: PF_TELEMETRY
+            value: enabled
