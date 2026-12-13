@@ -1,0 +1,17 @@
+name: Publish image
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['k8s/**']
+
+permissions: {}
+jobs:
+  publish:
+    permissions:
+      contents: read
+      id-token: write
+    uses: platform-factory/platform-workflows/.github/workflows/publish-hello-world.yml@0f2065bde24206eaabc6809f8ece70bce80ee99f
+    with:
+      project: ${{ vars.GCP_IMAGE_PROJECT }}
+      provider: ${{ vars.GCP_IMAGE_PROVIDER }}
+      publisher: ${{ vars.GCP_IMAGE_PUBLISHER }}
