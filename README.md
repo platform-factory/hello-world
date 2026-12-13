@@ -19,6 +19,12 @@ Run `bash tests/check.sh` with Docker, kubectl and curl installed. The check ren
 
 The instrumented build adds an `X-Hello-Release` response header. Set `PF_TELEMETRY=enabled` in an approved overlay to send metrics, logs and greeting traces to the private OpenTelemetry Collector. Health probes are excluded from tracing. The default local configuration has no exporter.
 
-The overlays start at zero replicas. Before enabling an environment, confirm its platform-managed namespace and workload service account exist. In the target overlay, set `newName` to the published image repository, replace `newTag` with its immutable `digest` and set `count` to the desired replicas. Render with `kubectl kustomize k8s/dev` for development. Have the owning team review production changes.
+The starter uses zero replicas. This repository already has candidate overlays for [development](k8s/dev/) and [staging](k8s/staging/). The [production overlay](k8s/prod/) remains inactive. A commit to an overlay does not by itself deploy the image.
+
+1. Find the target environment in [the fleet release list](https://github.com/platform-factory/platform-config/tree/main/fleet). Read its `revision` and `image` fields.
+2. At that revision, run `kubectl kustomize k8s/dev` or `kubectl kustomize k8s/staging`. Compare the full digest with the release list. Review shared base changes along with the overlay.
+3. To promote, use the same digest in the destination overlay. Its Git revision can differ. Update that environment’s selection in a separate change. Confirm the running image ID as well as both HTTP responses.
+
+The [development rollback](https://github.com/platform-factory/platform-config/pull/66) restored the earlier revision and digest together. The greeting lost its release header. A [later release](https://github.com/platform-factory/platform-config/pull/67) selected the instrumented build again. The [release walkthrough](https://github.com/platform-factory/platform-factory/blob/main/docs/design/workload-delivery.md) shows how to compare the two environments.
 
 See [resource requests](resources/README.md) for data access. Public routing belongs in `edge-config`.
