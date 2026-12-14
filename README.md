@@ -28,3 +28,7 @@ The starter uses zero replicas. This repository already has candidate overlays f
 The [development rollback](https://github.com/platform-factory/platform-config/pull/66) restored the earlier revision and digest together. The greeting lost its release header. A [later release](https://github.com/platform-factory/platform-config/pull/67) selected the instrumented build again. The [release walkthrough](https://github.com/platform-factory/platform-factory/blob/main/docs/design/workload-delivery.md) shows how to compare the two environments.
 
 See [resource requests](resources/README.md) for data access. Public routing belongs in `edge-config`.
+
+## Verify a published build
+
+A successful main publication now requires a signed GitHub provenance bundle for the registry manifest. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/56ae51986b7e42a4d40db70bdabcb07be4a19f5f/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin. Check that the scan evidence belongs to that same run. Keep release decisions separate. Existing images are unchanged.
