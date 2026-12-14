@@ -1,0 +1,14 @@
+name: Managed candidate
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['k8s/**']
+permissions: {}
+jobs:
+  publish:
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    uses: platform-factory/platform-workflows/.github/workflows/publish.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
