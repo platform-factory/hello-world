@@ -10,5 +10,6 @@ jobs:
       actions: read
       contents: read
       id-token: write
-      attestations: write
-    uses: platform-factory/platform-workflows/.github/workflows/publish.yml@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    uses: OWNER/platform-workflows/.github/workflows/publish.yml@FULL_COMMIT
+    secrets:
+      PF_WORKFLOW_APP_PRIVATE_KEY: ${{ secrets.PF_WORKFLOW_APP_PRIVATE_KEY }}

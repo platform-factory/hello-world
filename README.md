@@ -19,6 +19,11 @@ central workflow, its own Dockerfile and signed evidence for the exact source an
 The preview publisher remains in place during migration. Its earlier deployments have
 no retroactive approval.
 
+For the private Team candidate use the [managed caller example](docs/publish-managed.yml.example).
+Supply the reviewed owner and full workflow commit. The platform operator selects
+the signing provider and pins its verification key. The existing live preview
+uses a separate native attestation workflow.
+
 ## Verify the container
 
 Run `bash tests/check.sh` with Docker, kubectl and curl installed. The check renders each overlay, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. On main, the separate [publication workflow](.github/workflows/publish.yml) verifies and scans the container before using a short-lived credential to publish it to Artifact Registry. The release overlay and cluster approval remain separate changes.
