@@ -11,18 +11,9 @@ curl -fsS http://127.0.0.1:8080/
 curl -fsS http://127.0.0.1:8080/healthz
 ```
 
-## Managed build
+## Build
 
-The root [workload.yaml](workload.yaml) selects the central .NET "10" HTTP recipe.
-Keep local Docker builds for testing. Managed releases require the approved, pinned
-central workflow, its own Dockerfile and signed evidence for the exact source and image.
-The preview publisher remains in place during migration. Its earlier deployments have
-no retroactive approval.
-
-For the private Team candidate use the [managed caller example](docs/publish-managed.yml.example).
-Supply the reviewed owner and full workflow commit. The platform operator selects
-the signing provider and pins its verification key. The existing live preview
-uses a separate native attestation workflow.
+The [publication workflow](.github/workflows/publish.yml) builds this repository's [Dockerfile](Dockerfile) on every push to `main`, except changes under `k8s/`. [workload.yaml](workload.yaml) records the language and version.
 
 ## Verify the container
 
@@ -45,8 +36,3 @@ See [resource requests](resources/README.md) for data access. Public routing bel
 ## Verify a published build
 
 A successful main publication now requires a signed GitHub provenance bundle for the registry manifest. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/56ae51986b7e42a4d40db70bdabcb07be4a19f5f/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin. Check that the scan evidence belongs to that same run. Keep release decisions separate. Existing images are unchanged.
-
-For a managed migration, use the [inactive caller example](docs/publish-managed.yml.example).
-Replace the synthetic pin with the reviewed workflow commit and verify its matching
-federation condition before opening publication. Freeze publication during cutover.
-The existing preview caller stays selected until that separate approval.
