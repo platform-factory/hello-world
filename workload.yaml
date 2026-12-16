@@ -1,4 +1,7 @@
 name: hello-world
 domain: orders
 runtime: http
+build:
+  language: dotnet
+  version: "10"
 dependencies: []

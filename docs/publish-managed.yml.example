@@ -1,0 +1,15 @@
+name: Managed candidate
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['k8s/**']
+permissions: {}
+jobs:
+  publish:
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: OWNER/platform-workflows/.github/workflows/publish.yml@FULL_COMMIT
+    secrets:
+      PF_WORKFLOW_APP_PRIVATE_KEY: ${{ secrets.PF_WORKFLOW_APP_PRIVATE_KEY }}
