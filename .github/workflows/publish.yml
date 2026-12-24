@@ -2,7 +2,13 @@ name: Publish image
 on:
   push:
     branches: [main]
+    # The release commit below only touches k8s/, so it never starts another build.
     paths-ignore: ['k8s/**']
+
+# One release at a time, so an older build cannot finish last and replace a newer one.
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 permissions: {}
 jobs:
@@ -16,3 +22,38 @@ jobs:
       project: ${{ vars.GCP_IMAGE_PROJECT }}
       provider: ${{ vars.GCP_IMAGE_PROVIDER }}
       publisher: ${{ vars.GCP_IMAGE_PUBLISHER }}
+
+  release-dev:
+    name: release to dev
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # main accepts pull requests only. This deploy key belongs to this repository
+      # and is the one identity allowed to push past that rule.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          ssh-key: ${{ secrets.DEV_RELEASE_KEY }}
+      - name: Commit the new tag to k8s/dev
+        id: commit
+        env:
+          TAG: ${{ needs.publish.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name 'hello-world release bot'
+          git config user.email 'release-bot@users.noreply.github.com'
+          # Someone else may merge at the same moment. Start again from the new main.
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin main
+            git reset --quiet --hard origin/main
+            bash release.sh dev "$TAG"
+            if git diff --quiet; then echo "dev already runs $TAG"; exit 0; fi
+            git commit --quiet --message "Release $TAG to dev" -- k8s/dev/kustomization.yaml
+            if git push --quiet origin HEAD:main; then exit 0; fi
+            sleep "$attempt"
+          done
+          echo "Could not push the dev release" >&2
+          exit 1

@@ -5,8 +5,8 @@ for target in dev staging prod; do
   manifest=$(kubectl kustomize "k8s/$target")
   if ! grep -q '^  replicas: 0$' <<< "$manifest"; then
     image=$(awk 'NF >= 2 && $(NF-1) == "image:" { print $NF }' <<< "$manifest")
-    if [[ "$image" == registry.invalid/* || ! "$image" =~ ^[^[:space:]]+@sha256:[a-f0-9]{64}$ ]]; then
-      echo "k8s/$target needs an image digest before activation" >&2
+    if [[ ! "$image" =~ ^us-central1-docker\.pkg\.dev/[a-z0-9-]+/workloads/hello-world:[0-9a-f]{12}-[0-9]{8}T[0-9]{6}Z$ ]]; then
+      echo "k8s/$target needs a published release tag, got $image" >&2
       exit 1
     fi
   fi
