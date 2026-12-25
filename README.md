@@ -17,22 +17,30 @@ The [publication workflow](.github/workflows/publish.yml) builds this repository
 
 ## Verify the container
 
-Run `bash tests/check.sh` with Docker, kubectl and curl installed. The check renders each overlay, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. On main, the separate [publication workflow](.github/workflows/publish.yml) verifies and scans the container before using a short-lived credential to publish it to Artifact Registry. The release overlay and cluster approval remain separate changes.
+Run `bash tests/check.sh` with Docker, kubectl and curl installed. The check renders each overlay, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. On main, the separate [publication workflow](.github/workflows/publish.yml) verifies and scans the container before using a short-lived credential to publish it to Artifact Registry. It then releases the image to dev.
 
 ## Prepare a release
 
 The instrumented build adds an `X-Hello-Release` response header. Set `PF_TELEMETRY=enabled` in an approved overlay to send metrics, logs and greeting traces to the private OpenTelemetry Collector. Health probes are excluded from tracing. The default local configuration has no exporter. `enabled` retains the development-only cleartext diagnostic path. For the protected Collector, use `PF_TELEMETRY=mtls` with the approved workload-only `hello-world-otlp` mount at `/var/run/pf-otlp`. The client requires a short-lived certificate (`tls.crt`), its private key (`tls.key`) and the dedicated Collector issuer (`ca.crt`). Rotate the mount through the authorized secret path and restart before expiry. The client trusts that issuer and the fixed service hostname. Online revocation checks are disabled for these private short-lived certificates. Reissue and replace the affected trust chain immediately if compromised. No backend credential belongs in this repository.
 
-The starter uses zero replicas. This repository already has candidate overlays for [development](k8s/dev/) and [staging](k8s/staging/). The [production overlay](k8s/prod/) remains inactive. A commit to an overlay does not by itself deploy the image.
+The folders under `k8s/` are the only record of what runs where. Each environment's Argo CD (the tool that keeps a cluster matching Git) watches its own folder on `main`.
 
-1. Find the target environment in [the fleet release list](https://github.com/platform-factory/platform-config/tree/main/fleet). Read its `revision` and `image` fields.
-2. At that revision, run `kubectl kustomize k8s/dev` or `kubectl kustomize k8s/staging`. Compare the full digest with the release list. Review shared base changes along with the overlay.
-3. To promote, use the same digest in the destination overlay. Its Git revision can differ. Update that environment’s selection in a separate change. Confirm the running image ID as well as both HTTP responses.
+| Environment | How a release happens |
+| --- | --- |
+| [dev](k8s/dev/) | Merge to `main`. The publication workflow commits the new tag to `k8s/dev`. |
+| [staging](k8s/staging/) | Run `bash release.sh staging` and open a pull request. It copies the tag in dev. |
+| [production](k8s/prod/) | Run `bash release.sh prod` and open a pull request. It copies the tag in staging. Production is not active yet. |
 
-The [development rollback](https://github.com/platform-factory/platform-config/pull/66) restored the earlier revision and digest together. The greeting lost its release header. A [later release](https://github.com/platform-factory/platform-config/pull/67) selected the instrumented build again. The [release walkthrough](https://github.com/platform-factory/platform-factory/blob/main/docs/design/workload-delivery.md) shows how to compare the two environments.
+A tag such as `a1b2c3d4e5f6-20260101T090000Z` is the first 12 characters of the source commit and the UTC build time. To roll back, revert the commit that changed the tag, or pass the earlier tag: `bash release.sh staging TAG`. In dev, the next merge replaces it.
+
+A change in [k8s/base](k8s/base/) reaches every active environment as soon as it merges, with no new image. Review it as a production change.
+
+### One-time setup for the release commit
+
+`main` accepts pull requests only, so the workflow needs its own way in. An organization owner first enables deploy keys under **Settings > Member privileges**, because GitHub turns them off for new organizations. Then add a deploy key with write access to this repository, save its private half as the Actions secret `DEV_RELEASE_KEY`, and add deploy keys to the bypass list of the `main-protection` ruleset. GitHub cannot limit that key to `k8s/dev`, so keep it in this secret only.
 
 See [resource requests](resources/README.md) for data access. Public routing belongs in `edge-config`.
 
 ## Verify a published build
 
-A successful main publication now requires a signed GitHub provenance bundle for the registry manifest. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/56ae51986b7e42a4d40db70bdabcb07be4a19f5f/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin. Check that the scan evidence belongs to that same run. Keep release decisions separate. Existing images are unchanged.
+A successful main publication now requires a signed GitHub provenance bundle for the registry manifest. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/56ae51986b7e42a4d40db70bdabcb07be4a19f5f/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin. Check that the scan evidence belongs to that same run.
