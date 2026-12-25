@@ -37,7 +37,7 @@ A change in [k8s/base](k8s/base/) reaches every active environment as soon as it
 
 ### One-time setup for the release commit
 
-`main` accepts pull requests only, so the workflow needs its own way in. Add a deploy key with write access to this repository, save its private half as the Actions secret `DEV_RELEASE_KEY`, and add deploy keys to the bypass list of the `main-protection` ruleset. GitHub cannot limit that key to `k8s/dev`, so keep it in this secret only.
+`main` accepts pull requests only, so the workflow needs its own way in. An organization owner first enables deploy keys under **Settings > Member privileges**, because GitHub turns them off for new organizations. Then add a deploy key with write access to this repository, save its private half as the Actions secret `DEV_RELEASE_KEY`, and add deploy keys to the bypass list of the `main-protection` ruleset. GitHub cannot limit that key to `k8s/dev`, so keep it in this secret only.
 
 See [resource requests](resources/README.md) for data access. Public routing belongs in `edge-config`.
 
