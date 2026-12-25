@@ -43,4 +43,4 @@ See [resource requests](resources/README.md) for data access. Public routing bel
 
 ## Verify a published build
 
-A successful main publication now requires a signed GitHub provenance bundle for the registry manifest. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/56ae51986b7e42a4d40db70bdabcb07be4a19f5f/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin. Check that the scan evidence belongs to that same run.
+A successful main publication now requires a signed GitHub provenance bundle for the registry manifest. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/9842e5124f05420d8d11ca4f0c5fc29efbc767f4/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin. Check that the scan evidence belongs to that same run.
