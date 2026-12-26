@@ -4,8 +4,8 @@ resources:
   - ../base
 replicas:
   - name: hello-world
-    count: 0
+    count: 1
 images:
   - name: registry.invalid/hello-world
-    newName: registry.invalid/hello-world
-    newTag: unpublished
+    newName: us-central1-docker.pkg.dev/pf-b62b8328-mgmt/workloads/hello-world
+    newTag: 989361e55bf8-20261213T143433Z

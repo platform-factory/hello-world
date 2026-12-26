@@ -26,6 +26,8 @@ jobs:
   release-dev:
     name: release to dev
     needs: publish
+    # Holds the key below. Only main can use it, so a workflow on another branch cannot.
+    environment: dev-release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
