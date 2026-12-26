@@ -17,7 +17,7 @@ jobs:
       contents: read
       id-token: write
       attestations: write
-    uses: platform-factory/platform-workflows/.github/workflows/publish-hello-world.yml@56ae51986b7e42a4d40db70bdabcb07be4a19f5f
+    uses: platform-factory/platform-workflows/.github/workflows/publish-hello-world.yml@9842e5124f05420d8d11ca4f0c5fc29efbc767f4
     with:
       project: ${{ vars.GCP_IMAGE_PROJECT }}
       provider: ${{ vars.GCP_IMAGE_PROVIDER }}
