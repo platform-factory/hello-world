@@ -59,6 +59,7 @@ app.MapGet("/", (HttpContext context) =>
 {
     context.Response.Headers["X-Hello-Release"] = "instrumented";
     app.Logger.LogInformation("Serving the greeting");
+    // The container check and the live cluster test both expect this exact text.
     return "Hello, World!";
 });
 app.MapHealthChecks("/healthz");
