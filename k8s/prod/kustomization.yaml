@@ -8,4 +8,4 @@ replicas:
 images:
   - name: registry.invalid/hello-world
     newName: us-central1-docker.pkg.dev/pf-b62b8328-mgmt/workloads/hello-world
-    newTag: 989361e55bf8-20261213T143433Z
+    newTag: 39fb1772a804-20261227T023715Z
