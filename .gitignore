@@ -3,3 +3,6 @@
 .env
 .env.*
 *.user
+# Helm downloads the chart into these.
+k8s/*/charts/
+k8s/*/Chart.lock
