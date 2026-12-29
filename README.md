@@ -21,30 +21,30 @@ Run `bash tests/check.sh` with Docker, Helm, kubectl and curl installed. The che
 
 ## Prepare a release
 
-The instrumented build adds an `X-Hello-Release` response header. Set `PF_TELEMETRY=enabled` in an environment's settings to send metrics, logs and greeting traces to the private OpenTelemetry Collector. Health probes are excluded from tracing. The default local configuration has no exporter. `enabled` retains the development-only cleartext diagnostic path. For the protected Collector, use `PF_TELEMETRY=mtls` with the approved workload-only `hello-world-otlp` mount at `/var/run/pf-otlp`. The chart that dev uses cannot add that mount yet. The client requires a short-lived certificate (`tls.crt`), its private key (`tls.key`) and the dedicated Collector issuer (`ca.crt`). Rotate the mount through the authorized secret path and restart before expiry. The client trusts that issuer and the fixed service hostname. Online revocation checks are disabled for these private short-lived certificates. Reissue and replace the affected trust chain immediately if compromised. No backend credential belongs in this repository.
+The instrumented build adds an `X-Hello-Release` response header. Set `PF_TELEMETRY=enabled` in an environment's settings to send metrics, logs and greeting traces to the private OpenTelemetry Collector. Health probes are excluded from tracing. The default local configuration has no exporter. `enabled` retains the development-only cleartext diagnostic path. For the protected Collector, use `PF_TELEMETRY=mtls` with the approved workload-only `hello-world-otlp` mount at `/var/run/pf-otlp`. The chart that dev and staging use cannot add that mount yet. The client requires a short-lived certificate (`tls.crt`), its private key (`tls.key`) and the dedicated Collector issuer (`ca.crt`). Rotate the mount through the authorized secret path and restart before expiry. The client trusts that issuer and the fixed service hostname. Online revocation checks are disabled for these private short-lived certificates. Reissue and replace the affected trust chain immediately if compromised. No backend credential belongs in this repository.
 
 The folders under `k8s/` are the only record of what runs where. Each environment's Argo CD (the tool that keeps a cluster matching Git) watches its own folder on `main`.
 
-Dev uses the `workload` chart from [platform-blueprints](https://github.com/platform-factory/platform-blueprints). A chart is a versioned template that turns a short list of settings into Kubernetes YAML. The folder holds two files:
+Dev and staging use the `workload` chart from [platform-blueprints](https://github.com/platform-factory/platform-blueprints). A chart is a versioned template that turns a short list of settings into Kubernetes YAML. Each of their folders holds two files:
 
-- `values.yaml` has every setting dev runs with, including the image tag.
+- `values.yaml` has every setting the environment runs with, including the image tag.
 - `Chart.yaml` names the chart version.
 
-Staging and production still use the older files: a `kustomization.yaml` each, on top of the shared [k8s/base](k8s/base/). Each moves to the chart in its own pull request.
+Production still uses the older files: a `kustomization.yaml` on top of [k8s/base](k8s/base/). It moves to the chart in its own pull request.
 
 | Environment | How a release happens |
 | --- | --- |
 | [dev](k8s/dev/) | Merge to `main`. The publication workflow commits the new tag to `k8s/dev/values.yaml`. |
-| [staging](k8s/staging/) | Copy the tag from dev's file to staging's file and open a pull request. |
-| [production](k8s/prod/) | Copy the tag from staging's file to production's file and open a pull request. A second person approves it, once [that rule](#approve-production-releases) is switched on. |
+| [staging](k8s/staging/) | Copy the `tag:` line from dev's `values.yaml` to staging's and open a pull request. |
+| [production](k8s/prod/) | Copy the tag from staging's `values.yaml` to the `newTag:` line in production's `kustomization.yaml` and open a pull request. A second person approves it, once [that rule](#approve-production-releases) is switched on. |
 
-The tag is on the `tag:` line in dev's `values.yaml`, and on the `newTag:` line in the `kustomization.yaml` of staging and production. A tag such as `a1b2c3d4e5f6-20260101T090000Z` is the first 12 characters of the source commit and the UTC build time. The check refuses anything else.
+A tag such as `a1b2c3d4e5f6-20260101T090000Z` is the first 12 characters of the source commit and the UTC build time. The check refuses anything else.
 
 To roll back, revert the commit that changed the tag, or put the earlier tag back. Either way, open a pull request. In dev, the next merge replaces it.
 
-To move dev to a newer chart, change both version numbers in `k8s/dev/Chart.yaml`. A chart change restarts the service if it changes the pod, with no new image.
+To move to a newer chart, change both version numbers in `k8s/dev/Chart.yaml`. Once dev runs well, do the same in staging. A chart change restarts the service if it changes the pod, with no new image.
 
-A change in `k8s/base` reaches staging and production as soon as it merges, with no new image. Review it as a production change.
+A change in `k8s/base` reaches production as soon as it merges, with no new image. Review it as a production change.
 
 ### Approve production releases
 
