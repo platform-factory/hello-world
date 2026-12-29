@@ -21,7 +21,7 @@
           {
             "reviewer": {"type": "Team", "id": 0},
             "minimum_approvals": 1,
-            "file_patterns": ["k8s/prod/**", "k8s/base/**", ".github/**", "release.sh"]
+            "file_patterns": ["k8s/prod/**", ".github/**"]
           }
         ]
       }

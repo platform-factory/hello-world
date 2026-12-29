@@ -17,34 +17,32 @@ The [publication workflow](.github/workflows/publish.yml) builds this repository
 
 ## Verify the container
 
-Run `bash tests/check.sh` with Docker, Helm, kubectl and curl installed. The check renders each environment, lists the settings that differ between environments that use the chart, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. On main, the separate [publication workflow](.github/workflows/publish.yml) verifies and scans the container before using a short-lived credential to publish it to Artifact Registry. It then releases the image to dev.
+Run `bash tests/check.sh` with Docker, Helm and curl installed. The check renders each environment, lists the settings that differ between environments, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. On main, the separate [publication workflow](.github/workflows/publish.yml) verifies and scans the container before using a short-lived credential to publish it to Artifact Registry. It then releases the image to dev.
 
 ## Prepare a release
 
-The instrumented build adds an `X-Hello-Release` response header. Set `PF_TELEMETRY=enabled` in an environment's settings to send metrics, logs and greeting traces to the private OpenTelemetry Collector. Health probes are excluded from tracing. The default local configuration has no exporter. `enabled` retains the development-only cleartext diagnostic path. For the protected Collector, use `PF_TELEMETRY=mtls` with the approved workload-only `hello-world-otlp` mount at `/var/run/pf-otlp`. The chart that dev and staging use cannot add that mount yet. The client requires a short-lived certificate (`tls.crt`), its private key (`tls.key`) and the dedicated Collector issuer (`ca.crt`). Rotate the mount through the authorized secret path and restart before expiry. The client trusts that issuer and the fixed service hostname. Online revocation checks are disabled for these private short-lived certificates. Reissue and replace the affected trust chain immediately if compromised. No backend credential belongs in this repository.
+The instrumented build adds an `X-Hello-Release` response header. Set `PF_TELEMETRY=enabled` in an environment's settings to send metrics, logs and greeting traces to the private OpenTelemetry Collector. Health probes are excluded from tracing. The default local configuration has no exporter. `enabled` retains the development-only cleartext diagnostic path. For the protected Collector, use `PF_TELEMETRY=mtls` with the approved workload-only `hello-world-otlp` mount at `/var/run/pf-otlp`. The chart cannot add that mount yet. The client requires a short-lived certificate (`tls.crt`), its private key (`tls.key`) and the dedicated Collector issuer (`ca.crt`). Rotate the mount through the authorized secret path and restart before expiry. The client trusts that issuer and the fixed service hostname. Online revocation checks are disabled for these private short-lived certificates. Reissue and replace the affected trust chain immediately if compromised. No backend credential belongs in this repository.
 
 The folders under `k8s/` are the only record of what runs where. Each environment's Argo CD (the tool that keeps a cluster matching Git) watches its own folder on `main`.
 
-Dev and staging use the `workload` chart from [platform-blueprints](https://github.com/platform-factory/platform-blueprints). A chart is a versioned template that turns a short list of settings into Kubernetes YAML. Each of their folders holds two files:
+Every environment uses the `workload` chart from [platform-blueprints](https://github.com/platform-factory/platform-blueprints). A chart is a versioned template that turns a short list of settings into Kubernetes YAML. Each folder holds two files:
 
 - `values.yaml` has every setting the environment runs with, including the image tag.
 - `Chart.yaml` names the chart version.
 
-Production still uses the older files: a `kustomization.yaml` on top of [k8s/base](k8s/base/). It moves to the chart in its own pull request.
+Nothing is shared between the folders, so a change to one environment cannot reach another. On each pull request, the check lists what differs between dev and staging, and between staging and production.
 
 | Environment | How a release happens |
 | --- | --- |
 | [dev](k8s/dev/) | Merge to `main`. The publication workflow commits the new tag to `k8s/dev/values.yaml`. |
 | [staging](k8s/staging/) | Copy the `tag:` line from dev's `values.yaml` to staging's and open a pull request. |
-| [production](k8s/prod/) | Copy the tag from staging's `values.yaml` to the `newTag:` line in production's `kustomization.yaml` and open a pull request. A second person approves it, once [that rule](#approve-production-releases) is switched on. |
+| [production](k8s/prod/) | Copy the `tag:` line from staging's `values.yaml` to production's and open a pull request. A second person approves it, once [that rule](#approve-production-releases) is switched on. |
 
 A tag such as `a1b2c3d4e5f6-20260101T090000Z` is the first 12 characters of the source commit and the UTC build time. The check refuses anything else.
 
 To roll back, revert the commit that changed the tag, or put the earlier tag back. Either way, open a pull request. In dev, the next merge replaces it.
 
-To move to a newer chart, change both version numbers in `k8s/dev/Chart.yaml`. Once dev runs well, do the same in staging. A chart change restarts the service if it changes the pod, with no new image.
-
-A change in `k8s/base` reaches production as soon as it merges, with no new image. Review it as a production change.
+To move to a newer chart, change both version numbers in `k8s/dev/Chart.yaml`. Once dev runs well, do the same in staging, then production. A chart change restarts the service if it changes the pod, with no new image.
 
 ### Approve production releases
 
@@ -53,7 +51,6 @@ A change in `k8s/base` reaches production as soon as it merges, with no new imag
 [production-approval.json](.github/rulesets/production-approval.json) is a GitHub ruleset. Once active, a pull request needs one approval from the `production-approvers` team if it changes any of these:
 
 - `k8s/prod`, which chooses what production runs
-- `k8s/base`, which reaches production without a new tag
 - `.github`, because the release workflow runs with a key that can push to `main`
 
 GitHub never counts an author's approval of their own pull request, so the team needs at least two people. Other changes merge as before.
