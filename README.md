@@ -15,6 +15,8 @@ curl -fsS http://127.0.0.1:8080/healthz
 
 The [publication workflow](.github/workflows/publish.yml) builds this repository's [Dockerfile](Dockerfile) on every push to `main`, except changes under `k8s/`. [workload.yaml](workload.yaml) records the language and version.
 
+[platform-access](https://github.com/platform-factory/platform-access/tree/main/images) lists which commit of the shared publish workflow may upload these images, and which clusters may download them.
+
 ## Verify the container
 
 Run `bash tests/check.sh` with Docker, Helm and curl installed. The check renders each environment, lists the settings that differ between environments, builds a non-root Ubuntu chiseled image and exercises both endpoints locally. On main, the separate [publication workflow](.github/workflows/publish.yml) verifies and scans the container before using a short-lived credential to publish it to Artifact Registry. It then releases the image to dev.
