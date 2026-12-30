@@ -3,12 +3,26 @@ set -euo pipefail
 
 releases=https://github.com/platform-factory/platform-blueprints/releases/download
 
-for target in dev staging prod; do
+# One folder per workload. This service has one, called like the service.
+workload=hello-world
+
+for environment in dev staging prod; do
+  target=$environment/$workload
   # Argo CD would also run a chart or template committed here, wherever it came from.
-  if [[ "$(git ls-files "k8s/$target")" != "k8s/$target/Chart.yaml"$'\n'"k8s/$target/values.yaml" ]]; then
-    echo "k8s/$target must hold only Chart.yaml and values.yaml in Git" >&2
+  # The two files beside the folder are what the clusters read until platform-apps
+  # lists workloads. They must stay the same, so that moving changes nothing.
+  expected=$(printf '%s\n' "k8s/$environment/Chart.yaml" "k8s/$target/Chart.yaml" \
+    "k8s/$target/values.yaml" "k8s/$environment/values.yaml")
+  if [[ "$(git ls-files "k8s/$environment")" != "$expected" ]]; then
+    echo "k8s/$target and k8s/$environment must each hold only Chart.yaml and values.yaml in Git" >&2
     exit 1
   fi
+  for file in Chart.yaml values.yaml; do
+    if ! cmp "k8s/$environment/$file" "k8s/$target/$file"; then
+      echo "k8s/$environment/$file and k8s/$target/$file must be the same for now" >&2
+      exit 1
+    fi
+  done
   # Helm ignores any other top-level setting without a warning.
   if ! grep -q '^workload:$' "k8s/$target/values.yaml" ||
     grep -qvE '^(workload:$| |#|$)' "k8s/$target/values.yaml"; then
@@ -42,8 +56,8 @@ show_differences() {
     diff "k8s/$1/$file" "k8s/$2/$file" || [[ $? -eq 1 ]]
   done
 }
-show_differences dev staging
-show_differences staging prod
+show_differences "dev/$workload" "staging/$workload"
+show_differences "staging/$workload" "prod/$workload"
 
 image=$(docker build --quiet .)
 container=$(docker run --detach --read-only --publish 127.0.0.1::8080 "$image")
