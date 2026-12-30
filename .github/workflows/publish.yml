@@ -49,23 +49,20 @@ jobs:
             echo "Expected a tag like a1b2c3d4e5f6-20260101T090000Z, got '$TAG'" >&2
             exit 1
           fi
-          # Both, until the clusters read only the second one.
-          files=(k8s/dev/values.yaml k8s/dev/hello-world/values.yaml)
+          file=k8s/dev/hello-world/values.yaml
           git config user.name 'hello-world release bot'
           git config user.email 'release-bot@users.noreply.github.com'
           # Someone else may merge at the same moment. Start again from the new main.
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin main
             git reset --quiet --hard origin/main
-            for file in "${files[@]}"; do
-              if [[ "$(grep -cE '^ *tag:' "$file")" != 1 ]]; then
-                echo "$file must contain exactly one tag line" >&2
-                exit 1
-              fi
-              sed -i -E "s/^( *tag:).*/\1 $TAG/" "$file"
-            done
+            if [[ "$(grep -cE '^ *tag:' "$file")" != 1 ]]; then
+              echo "$file must contain exactly one tag line" >&2
+              exit 1
+            fi
+            sed -i -E "s/^( *tag:).*/\1 $TAG/" "$file"
             if git diff --quiet; then echo "dev already runs $TAG"; exit 0; fi
-            git commit --quiet --message "Release $TAG to dev" -- "${files[@]}"
+            git commit --quiet --message "Release $TAG to dev" -- "$file"
             if git push --quiet origin HEAD:main; then exit 0; fi
             sleep "$attempt"
           done

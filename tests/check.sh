@@ -9,20 +9,11 @@ workload=hello-world
 for environment in dev staging prod; do
   target=$environment/$workload
   # Argo CD would also run a chart or template committed here, wherever it came from.
-  # The two files beside the folder are what the clusters read until platform-apps
-  # lists workloads. They must stay the same, so that moving changes nothing.
-  expected=$(printf '%s\n' "k8s/$environment/Chart.yaml" "k8s/$target/Chart.yaml" \
-    "k8s/$target/values.yaml" "k8s/$environment/values.yaml")
+  expected="k8s/$target/Chart.yaml"$'\n'"k8s/$target/values.yaml"
   if [[ "$(git ls-files "k8s/$environment")" != "$expected" ]]; then
-    echo "k8s/$target and k8s/$environment must each hold only Chart.yaml and values.yaml in Git" >&2
+    echo "k8s/$environment must hold only $workload/Chart.yaml and $workload/values.yaml in Git" >&2
     exit 1
   fi
-  for file in Chart.yaml values.yaml; do
-    if ! cmp "k8s/$environment/$file" "k8s/$target/$file"; then
-      echo "k8s/$environment/$file and k8s/$target/$file must be the same for now" >&2
-      exit 1
-    fi
-  done
   # Helm ignores any other top-level setting without a warning.
   if ! grep -q '^workload:$' "k8s/$target/values.yaml" ||
     grep -qvE '^(workload:$| |#|$)' "k8s/$target/values.yaml"; then
