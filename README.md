@@ -51,7 +51,7 @@ On `main`, the separate publication workflow verifies and scans the container be
 
 ## Telemetry
 
-Every response from `/` has an `X-Hello-Release: instrumented` header. The default local configuration has no exporter.
+A successful `GET /` response has an `X-Hello-Release: instrumented` header. The default local configuration has no exporter.
 
 To send metrics, logs, and greeting traces to the private OpenTelemetry Collector, set `PF_TELEMETRY` in an environment's settings to one of the following values:
 
