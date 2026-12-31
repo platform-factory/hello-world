@@ -1,6 +1,6 @@
 # hello-world
 
-This repository holds a platform-owned .NET 10 smoke test that runs in the `orders` namespace. The fixture has no domain data permissions and doesn't establish independent team approval.
+This repository holds a platform-owned Python smoke test that runs in the `orders` namespace. The fixture has no domain data permissions and doesn't establish independent team approval.
 
 The service has two endpoints:
 
@@ -11,15 +11,22 @@ For data access, see [Optional resource requests](resources/README.md). Public r
 
 ## Run the service locally
 
-To run the service, you need the .NET 10 SDK. Do the following:
+To run the service, you need Python 3.12. Do the following:
 
-1. Start the service:
+1. Install the libraries:
 
    ```bash
-   dotnet run --project src/Api.csproj -- --urls http://127.0.0.1:8080
+   python3.12 -m venv .venv
+   .venv/bin/pip install --require-hashes -r requirements.txt
    ```
 
-2. In a second terminal, check both endpoints:
+2. Start the service:
+
+   ```bash
+   .venv/bin/python -m uvicorn main:app --app-dir src --port 8080
+   ```
+
+3. In a second terminal, check both endpoints:
 
    ```bash
    curl -fsS http://127.0.0.1:8080/
@@ -31,6 +38,15 @@ To run the service, you need the .NET 10 SDK. Do the following:
 The [publication workflow](.github/workflows/publish.yml) builds this repository's [`Dockerfile`](Dockerfile) on every push to `main`, except for changes under `k8s/`. The [`workload.yaml`](workload.yaml) file records the language and version.
 
 The [image access files in `platform-access`](https://github.com/platform-factory/platform-access/tree/main/images) list which commit of the shared publish workflow can upload these images, and which clusters can download them.
+
+## Update the libraries
+
+The [`requirements.in`](requirements.in) file names the two libraries that the service uses. The [`requirements.txt`](requirements.txt) file lists the exact version and checksum of those two and of everything they need. To move to newer versions, run the following command with Python 3.12, and then open a pull request:
+
+```bash
+.venv/bin/pip install pip-tools
+.venv/bin/pip-compile --generate-hashes --strip-extras --upgrade requirements.in
+```
 
 ## Verify the container
 
@@ -44,33 +60,10 @@ The check does the following:
 
 - Renders each environment.
 - Lists the settings that differ between environments.
-- Builds a non-root Ubuntu chiseled image.
+- Builds an image on Ubuntu's slim Python image, which runs without root permissions.
 - Exercises both endpoints locally.
 
 On `main`, the separate publication workflow verifies and scans the container before it uses a short-lived credential to publish the container to Artifact Registry. The workflow then releases the image to dev.
-
-## Telemetry
-
-A successful `GET /` response has an `X-Hello-Release: instrumented` header. The default local configuration has no exporter.
-
-To send metrics, logs, and greeting traces to the private OpenTelemetry Collector, set `PF_TELEMETRY` in an environment's settings to one of the following values:
-
-- `enabled`: uses the development-only cleartext diagnostic path.
-- `mtls`: uses the protected Collector. This value needs the approved workload-only `hello-world-otlp` mount at `/var/run/pf-otlp`. The chart can't add that mount yet.
-
-Traces exclude health probes.
-
-For `mtls`, the client requires the following files in the mount:
-
-- `tls.crt`: a short-lived certificate
-- `tls.key`: the certificate's private key
-- `ca.crt`: the dedicated Collector issuer
-
-The client trusts that issuer and the fixed service hostname. Before the certificate expires, rotate the mount through the authorized secret path, and then restart the service.
-
-Online revocation checks are off for these private short-lived certificates. If the trust chain is compromised, reissue and replace the affected chain immediately.
-
-Don't put backend credentials in this repository.
 
 ## Prepare a release
 

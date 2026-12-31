@@ -2,6 +2,6 @@ name: hello-world
 domain: orders
 runtime: http
 build:
-  language: dotnet
-  version: "10"
+  language: python
+  version: "3.12"
 dependencies: []

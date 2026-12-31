@@ -1,5 +1,5 @@
 *
 !src/
 !src/**
-**/bin/
-**/obj/
+!requirements.txt
+**/__pycache__/
