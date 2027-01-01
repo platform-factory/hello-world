@@ -71,7 +71,7 @@ The [service's file in `platform-apps`](https://github.com/platform-factory/plat
 
 Every environment uses the `workload` chart from [`platform-blueprints`](https://github.com/platform-factory/platform-blueprints). A chart is a versioned template that turns a short list of settings into Kubernetes YAML. Each workload's folder holds two files:
 
-- `values.yaml` has every setting that the environment runs with, including the image tag.
+- `values.yaml` has every setting that the environment runs with, including the image's tag and digest.
 - `Chart.yaml` names the chart version.
 
 The folders share nothing, so a change to one environment can't reach another. On each pull request, the check lists what differs between dev and staging, and between staging and production.
@@ -80,13 +80,15 @@ The following table describes how a release reaches each environment:
 
 | Environment | How a release happens |
 | --- | --- |
-| [dev](k8s/dev/hello-world/) | Merge to `main`. The publication workflow commits the new tag to `k8s/dev/hello-world/values.yaml`. |
-| [staging](k8s/staging/hello-world/) | Copy the `tag:` line from the dev `values.yaml` file to the staging one, and open a pull request. |
-| [production](k8s/prod/hello-world/) | Copy the `tag:` line from the staging `values.yaml` file to the production one, and open a pull request. After the [production approval rule](#approve-production-releases) is turned on, a second person approves the pull request. |
+| [dev](k8s/dev/hello-world/) | Merge to `main`. The publication workflow commits the new tag and digest to `k8s/dev/hello-world/values.yaml`. |
+| [staging](k8s/staging/hello-world/) | Copy the `tag:` and `digest:` lines from the dev `values.yaml` file to the staging one, and open a pull request. |
+| [production](k8s/prod/hello-world/) | Copy the `tag:` and `digest:` lines from the staging `values.yaml` file to the production one, and open a pull request. After the [production approval rule](#approve-production-releases) is turned on, a second person approves the pull request. |
 
-A tag such as `a1b2c3d4e5f6-20260101T090000Z` is the first 12 characters of the source commit and the UTC build time. The check refuses anything else.
+A tag such as `a1b2c3d4e5f6-20260101T090000Z` is the first 12 characters of the source commit and the UTC build time. The digest is `sha256:` and 64 characters, and it identifies one exact image. The check refuses anything else.
 
-To roll back, open a pull request that reverts the commit that changed the tag, or that puts the earlier tag back. In dev, the next merge replaces the tag again.
+The cluster pulls the image by its digest, so a different image behind the same tag can't start. The tag tells people which release is running. Nothing checks that the two lines name the same image, so always copy them together.
+
+To roll back, open a pull request that reverts the commit that changed the two lines, or that puts the earlier tag and digest back. In dev, the next merge replaces both again.
 
 ### Move to a newer chart
 
