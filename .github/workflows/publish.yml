@@ -39,14 +39,21 @@ jobs:
         with:
           ref: main
           ssh-key: ${{ secrets.DEV_RELEASE_KEY }}
-      - name: Commit the new tag to k8s/dev
+      # The cluster pulls by the digest, and the tag is a label for people. Both come from
+      # the same build, and both change in one commit, so they always name the same image.
+      - name: Commit the new tag and digest to k8s/dev
         id: commit
         env:
           TAG: ${{ needs.publish.outputs.tag }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
         run: |
           set -euo pipefail
           if [[ ! "$TAG" =~ ^[0-9a-f]{12}-[0-9]{8}T[0-9]{6}Z$ ]]; then
             echo "Expected a tag like a1b2c3d4e5f6-20260101T090000Z, got '$TAG'" >&2
+            exit 1
+          fi
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Expected a digest of sha256: and 64 characters, got '$DIGEST'" >&2
             exit 1
           fi
           file=k8s/dev/hello-world/values.yaml
@@ -56,11 +63,11 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin main
             git reset --quiet --hard origin/main
-            if [[ "$(grep -cE '^ *tag:' "$file")" != 1 ]]; then
-              echo "$file must contain exactly one tag line" >&2
+            if [[ "$(grep -cE '^ *tag:' "$file")" != 1 || "$(grep -cE '^ *digest:' "$file")" != 1 ]]; then
+              echo "$file must contain exactly one tag line and one digest line" >&2
               exit 1
             fi
-            sed -i -E "s/^( *tag:).*/\1 $TAG/" "$file"
+            sed -i -E "s/^( *tag:).*/\1 $TAG/; s/^( *digest:).*/\1 $DIGEST/" "$file"
             if git diff --quiet; then echo "dev already runs $TAG"; exit 0; fi
             git commit --quiet --message "Release $TAG to dev" -- "$file"
             if git push --quiet origin HEAD:main; then exit 0; fi
