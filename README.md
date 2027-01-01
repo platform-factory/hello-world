@@ -152,5 +152,5 @@ An owner can still change the rule or the team, so this rule guards against mist
 
 A successful publication from `main` requires a signed GitHub provenance bundle for the registry manifest. To verify a build, do the following:
 
-1. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/9842e5124f05420d8d11ca4f0c5fc29efbc767f4/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin.
+1. Follow the [digest verification steps](https://github.com/platform-factory/platform-workflows/blob/295b27135058a35719bf4462e1888a2bb742d7d7/README.md#verify-provenance-before-a-release) with the approved build commit and caller pin.
 2. Check that the scan evidence belongs to that same run.
