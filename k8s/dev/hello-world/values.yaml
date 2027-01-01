@@ -4,7 +4,7 @@ workload:
   type: http
   image:
     repository: us-central1-docker.pkg.dev/pf-b62b8328-mgmt/workloads/hello-world
-    tag: 2edf68ef2f15-20270101T011100Z
+    tag: 2edf68ef2f15-20270101T011509Z
   replicas: 1
   resources:
     requests: {cpu: 50m, memory: 96Mi}
