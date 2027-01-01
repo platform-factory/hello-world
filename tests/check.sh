@@ -32,8 +32,8 @@ for environment in dev staging prod; do
   manifest=$(helm template hello-world "k8s/$target" --namespace orders)
   if ! grep -q '^  replicas: 0$' <<< "$manifest"; then
     image=$(awk 'NF >= 2 && $(NF-1) == "image:" { print $NF }' <<< "$manifest")
-    # An environment that has not moved to the digest yet still names the tag alone.
-    if [[ ! "$image" =~ ^us-central1-docker\.pkg\.dev/[a-z0-9-]+/workloads/hello-world:[0-9a-f]{12}-[0-9]{8}T[0-9]{6}Z(@sha256:[0-9a-f]{64})?$ ]]; then
+    # The cluster pulls by the digest and refuses a tag without one.
+    if [[ ! "$image" =~ ^us-central1-docker\.pkg\.dev/[a-z0-9-]+/workloads/hello-world:[0-9a-f]{12}-[0-9]{8}T[0-9]{6}Z@sha256:[0-9a-f]{64}$ ]]; then
       echo "k8s/$target needs a published release tag and its digest, got $image" >&2
       exit 1
     fi
